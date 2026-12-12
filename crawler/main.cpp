@@ -64,8 +64,8 @@ extern "C" int main(void) {
   rcc.clock_enable(hal::RCC::Periph::TIM4);
   rcc.clock_enable(hal::RCC::Periph::TIM3);
 
-  hal::TIMX<hal::TimSize::BIT16> pwm_timer(hal::TimType::TIM4);
-  hal::TIMX<hal::TimSize::BIT16> servo_timer(hal::TimType::TIM3);
+  hal::TIMX<hal::TimSize::BIT16> pwm_timer(hal::TimType::TIM3);
+  hal::TIMX<hal::TimSize::BIT16> servo_timer(hal::TimType::TIM4);
 
   hal::GPIO pwm_out(hal::GPIO::Port::B, 4, hal::GPIO::Mode::AF);
   hal::GPIO ain1_out(hal::GPIO::Port::B, 6, hal::GPIO::Mode::Output);
