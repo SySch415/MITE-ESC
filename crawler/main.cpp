@@ -25,7 +25,7 @@ void update_throttle(uint16_t throttle,
 
     uint16_t mag{static_cast<uint16_t>(throttle - (CENTER + DEAD_BAND))};
     uint16_t duty{static_cast<uint16_t>((uint32_t)mag * MOTOR_ARR /
-                                        (ADC_MAX - (CENTER - DEAD_BAND)))};
+                                        (ADC_MAX - (CENTER + DEAD_BAND)))};
     pwm_timer.set_CCR(1, duty);
   } else if (throttle < (CENTER - DEAD_BAND)) {
     ain1_out.reset();
@@ -59,6 +59,7 @@ extern "C" int main(void) {
   hal::RCC rcc;
   rcc.clock_enable(hal::RCC::Periph::GPIOA);
   rcc.clock_enable(hal::RCC::Periph::GPIOB);
+  rcc.clock_enable(hal::RCC::Periph::GPIOC);
   rcc.clock_enable(hal::RCC::Periph::SPI1);
   rcc.clock_enable(hal::RCC::Periph::TIM4);
   rcc.clock_enable(hal::RCC::Periph::TIM3);
@@ -66,11 +67,11 @@ extern "C" int main(void) {
   hal::TIMX<hal::TimSize::BIT16> pwm_timer(hal::TimType::TIM4);
   hal::TIMX<hal::TimSize::BIT16> servo_timer(hal::TimType::TIM3);
 
-  hal::GPIO pwm_out(hal::GPIO::Port::B, 6, hal::GPIO::Mode::AF);
-  hal::GPIO ain1_out(hal::GPIO::Port::B, 7, hal::GPIO::Mode::Output);
-  hal::GPIO ain2_out(hal::GPIO::Port::B, 8, hal::GPIO::Mode::Output);
+  hal::GPIO pwm_out(hal::GPIO::Port::B, 4, hal::GPIO::Mode::AF);
+  hal::GPIO ain1_out(hal::GPIO::Port::B, 6, hal::GPIO::Mode::Output);
+  hal::GPIO ain2_out(hal::GPIO::Port::B, 5, hal::GPIO::Mode::Output);
 
-  hal::GPIO servo_pwm_out(hal::GPIO::Port::B, 4, hal::GPIO::Mode::AF);
+  hal::GPIO servo_pwm_out(hal::GPIO::Port::B, 7, hal::GPIO::Mode::AF);
 
   pwm_out.set_alt_func(2);
   servo_pwm_out.set_alt_func(2);
@@ -89,10 +90,7 @@ extern "C" int main(void) {
   servo_timer.enable_Counter();
   servo_timer.set_CNT(0);
 
-  hal::GPIO led_throttle_up(hal::GPIO::Port::A, 0, hal::GPIO::Mode::Output);
-  hal::GPIO led_throttle_down(hal::GPIO::Port::A, 1, hal::GPIO::Mode::Output);
-  hal::GPIO led_steering_left(hal::GPIO::Port::A, 11, hal::GPIO::Mode::Output);
-  hal::GPIO led_steering_right(hal::GPIO::Port::A, 12, hal::GPIO::Mode::Output);
+  hal::GPIO led_rx(hal::GPIO::Port::C, 13, hal::GPIO::Mode::Output);
 
   hal::GPIO sck(hal::GPIO::Port::A, 5, hal::GPIO::Mode::AF);
   hal::GPIO miso(hal::GPIO::Port::A, 6, hal::GPIO::Mode::AF);
@@ -121,9 +119,12 @@ extern "C" int main(void) {
   rf.clear_flags();
 
   [[maybe_unused]] volatile uint8_t debug_status{0};
+  uint32_t rx_count{0};
   while (1) {
     debug_status = rf.get_status();
     if (rf.data_ready()) {
+      if (++rx_count % 25 == 0)
+        led_rx.toggle();
       uint8_t recieved[4];
       rf.receive_data(recieved, 4);
 
@@ -135,36 +136,24 @@ extern "C" int main(void) {
       if (!(throttle < (CENTER + DEAD_BAND) &&
             throttle > (CENTER - DEAD_BAND)) &&
           throttle > (CENTER + DEAD_BAND)) {
-        led_throttle_down.reset();
-        led_throttle_up.set();
         update_throttle(throttle, pwm_timer, ain1_out, ain2_out);
       } else if (!(throttle < (CENTER + DEAD_BAND) &&
                    throttle > (CENTER - DEAD_BAND)) &&
                  throttle < (CENTER - DEAD_BAND)) {
-        led_throttle_up.reset();
-        led_throttle_down.set();
         update_throttle(throttle, pwm_timer, ain1_out, ain2_out);
       } else {
-        led_throttle_down.reset();
-        led_throttle_up.reset();
         update_throttle(throttle, pwm_timer, ain1_out, ain2_out);
       }
 
       if (!(steering < (CENTER + DEAD_BAND + 100) &&
             steering > (CENTER - DEAD_BAND)) &&
           steering > (CENTER + DEAD_BAND)) {
-        led_steering_left.reset();
-        led_steering_right.set();
         update_servo(steering, servo_timer);
       } else if (!(steering < (CENTER + DEAD_BAND + 100) &&
                    steering > (CENTER - DEAD_BAND)) &&
                  steering < (CENTER - DEAD_BAND)) {
-        led_steering_right.reset();
-        led_steering_left.set();
         update_servo(steering, servo_timer);
       } else {
-        led_steering_left.reset();
-        led_steering_right.reset();
         update_servo(steering, servo_timer);
       }
     }
