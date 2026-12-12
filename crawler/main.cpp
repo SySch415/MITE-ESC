@@ -52,7 +52,7 @@ void update_servo(uint16_t steering,
   } else {
     pulse = STEERING_CENTER;
   }
-  servo_timer.set_CCR(1, pulse);
+  servo_timer.set_CCR(2, pulse);
 }
 
 extern "C" int main(void) {
@@ -64,8 +64,8 @@ extern "C" int main(void) {
   rcc.clock_enable(hal::RCC::Periph::TIM4);
   rcc.clock_enable(hal::RCC::Periph::TIM3);
 
-  hal::TIMX<hal::TimSize::BIT16> pwm_timer(hal::TimType::TIM4);
-  hal::TIMX<hal::TimSize::BIT16> servo_timer(hal::TimType::TIM3);
+  hal::TIMX<hal::TimSize::BIT16> pwm_timer(hal::TimType::TIM3);
+  hal::TIMX<hal::TimSize::BIT16> servo_timer(hal::TimType::TIM4);
 
   hal::GPIO pwm_out(hal::GPIO::Port::B, 4, hal::GPIO::Mode::AF);
   hal::GPIO ain1_out(hal::GPIO::Port::B, 6, hal::GPIO::Mode::Output);
@@ -83,10 +83,10 @@ extern "C" int main(void) {
   pwm_timer.enable_Counter();
   pwm_timer.set_CNT(0);
 
-  servo_timer.set_PSC(16);
+  servo_timer.set_PSC(15);
   servo_timer.set_ARR(19999);
-  servo_timer.set_PWM_mode_1(1);
-  servo_timer.enable_CCER(1);
+  servo_timer.set_PWM_mode_1(2);
+  servo_timer.enable_CCER(2);
   servo_timer.enable_Counter();
   servo_timer.set_CNT(0);
 
